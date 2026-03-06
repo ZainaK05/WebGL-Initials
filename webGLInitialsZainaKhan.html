@@ -1,0 +1,220 @@
+<!DOCTYPE HTML>
+<HTML lang="en">
+	<HEAD>
+	<TITLE>"WebGL Initials - ZK"</TITLE>
+	
+		<!-- 2D Vertex Shader -->
+		<SCRIPT id="2dVertexShader" type="notjs">
+		
+			attribute vec2 a_position; // Vertex X and Y coordinate
+			attribute vec3 a_color; // Vertex color
+			varying vec3 v_color; // Pass color from vertex shader to fragment shader
+			
+			void main() {
+		
+				v_color = a_color;
+				gl_Position=vec4(a_position, 0.0, 1.0);
+		
+			}		
+			
+		</SCRIPT>
+		
+		<!-- 2D Fragment Shader -->
+		<SCRIPT id="2dFragmentShader" type="notjs">
+		
+			precision mediump float; // Medium precision for floating point #s
+			varying vec3 v_color; // Gets color from vertex shader
+			void main() {
+			
+				gl_FragColor = vec4(v_color, 1); // Colors the pixel
+				
+			}
+			
+		</SCRIPT>
+		
+		<SCRIPT>
+		class InitWebGLProgram {
+			constructor(gl) {
+
+				// Setup viewport
+				gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+				
+				// Set white background + clear colors
+				gl.clearColor(1,1,1,1);
+				gl.clear(gl.COLOR_BUFFER_BIT);
+			
+			}
+			
+			createShader(type,source) {
+				var shader = gl.createShader(type); // Create shader
+				gl.shaderSource(shader, source);
+				gl.compileShader(shader);
+				var success = gl.getShaderParameter(shader, gl.COMPILE_STATUS);
+				
+				if (success) {
+				
+					return shader;
+					
+				}
+				
+				// If it didn't work, send an error
+				console.error(gl.getShaderInfoLog(shader));
+				gl.deleteShader(shader);
+				
+			}
+			
+			createProgram(vs,fs) {
+				var program = gl.createProgram();
+				gl.attachShader(program, vs); // Vertex
+				gl.attachShader(program, fs); // Fragment
+				gl.linkProgram(program);
+				var success = gl.getProgramParameter(program, gl.LINK_STATUS);
+				
+				if (success) {
+				
+					return program;
+				
+				}
+				
+				// Throw error if it didn't work
+				console.error(gl.getProgramInfoLog(program));
+				gl.deleteProgram(program);
+				
+			}
+		}
+	
+		// The actual initials, Z and K
+		class Letters {
+			constructor() {
+				
+				var positions = [ // The vertices
+				// X     Y        R G B
+				// Z
+				-0.8,    0.5,     1.0, 0.714, 0.757,
+                -0.25,   0.4,     1.0, 0.714, 0.757,
+                -0.25,   0.5,     1.0, 0.714, 0.757,
+				
+				-0.25,   0.4,     1.0, 0.714, 0.757,
+                -0.25,   0.5,     1.0, 0.714, 0.757,
+                -0.8,   -0.6,     1.0, 0.714, 0.757,
+				
+				-0.8,   -0.5,     1.0, 0.714, 0.757,
+                -0.8,   -0.6,     1.0, 0.714, 0.757,
+                -0.25,  -0.6,     1.0, 0.714, 0.757,
+				
+				// A
+				-0.02,   0.5,     0.796, 0.725, 0.851,   
+				 0.05,   0.5,     0.796, 0.725, 0.851,   
+				-0.2,   -0.6,     0.796, 0.725, 0.851,  
+
+				 0.02,   0.5,     0.796, 0.725, 0.851,   
+				 0.08,   0.5,     0.796, 0.725, 0.851,   
+				 0.25,  -0.6,     0.796, 0.725, 0.851, 
+				 
+				 0.035, -0.15,   0.796, 0.725, 0.851,   
+				-0.12,  -0.1,    0.796, 0.725, 0.851,   
+				 0.17,  -0.1,    0.796, 0.725, 0.851,
+				 
+				// K 
+                 0.3,    0.5,    0.679, 0.847, 0.902,
+                 0.3,   -0.6,    0.679, 0.847, 0.902,
+                 0.35,   0.0,    0.679, 0.847, 0.902,
+
+                 0.35,   0.0,    0.679, 0.847, 0.902,
+                 0.8,    0.5,    0.679, 0.847, 0.902,
+                 0.55,   0.3,    0.679, 0.847, 0.902,
+
+                 0.35,   0.0,	 0.679, 0.847, 0.902,
+                 0.8,   -0.6,    0.679, 0.847, 0.902,
+                 0.5,   -0.3,    0.679, 0.847, 0.902,
+
+				];
+				
+				this.vertexCount = positions.length / 5; // 5 because X, Y, R, G and B
+
+				// Create a position buffer
+				this.positionBuffer = gl.createBuffer();
+				
+				// Bind "ARRAY_BUFFER" type to the positionBuffer;
+				gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
+				
+				// Load the points
+				gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW); // Do NOT put this in the render function
+
+			}
+			
+			// Actually draw it
+			render(program) {
+				// Find attribute position in the program
+				var positionAttributeLocation = gl.getAttribLocation(program, "a_position");
+				gl.enableVertexAttribArray(positionAttributeLocation);
+				
+				var colorAttributeLocation = gl.getAttribLocation(program, "a_color");
+				gl.enableVertexAttribArray(colorAttributeLocation);
+				
+				gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
+				gl.vertexAttribPointer(positionAttributeLocation, 2, gl.FLOAT, false, 5*4, 0);
+				gl.vertexAttribPointer(colorAttributeLocation, 3, gl.FLOAT, false, 5*4, 2*4);
+					
+				// Draw all vertices
+				gl.drawArrays(gl.TRIANGLES, 0, this.vertexCount);
+			}
+			
+		}
+		
+		// Main class
+		class main
+		{
+			constructor() {
+			
+				this.webGL = new InitWebGLProgram(gl);
+				var vertexShaderSource = document.getElementById("2dVertexShader").text;
+				var fragmentShaderSource = document.getElementById("2dFragmentShader").text;
+				
+				var vertexShader = this.webGL.createShader(
+					gl.VERTEX_SHADER,
+					vertexShaderSource
+				);
+
+				var fragmentShader = this.webGL.createShader(
+					gl.FRAGMENT_SHADER,
+					fragmentShaderSource
+				);
+
+				
+				// Link to program
+				this.program = this.webGL.createProgram(vertexShader, fragmentShader);
+			
+				// What program to use
+				gl.useProgram(this.program);
+				var temp = new Letters();
+				temp.render(this.program);
+
+			
+			}	
+		}
+		
+		</SCRIPT>
+	</HEAD>
+	<BODY>
+		<HEADER>
+		
+		</HEADER>
+		
+		<CANVAS id="myCanvas" width="640" height="400">
+			Your browser does not support canvas.
+		</CANVAS>
+
+		<FOOTER>
+		
+		</FOOTER>
+		<SCRIPT>
+			var canvas = document.getElementById("myCanvas");
+			var gl = canvas.getContext("webgl");
+			
+			var m = new main();
+		</SCRIPT>		
+	</BODY>
+</HTML>
+		
+		
